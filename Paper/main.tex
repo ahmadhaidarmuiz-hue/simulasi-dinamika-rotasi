@@ -1,0 +1,1049 @@
+
+\documentclass[11pt,a4paper]{article}
+
+% =====================================================
+% 1. PENGATURAN DOKUMEN
+% =====================================================
+
+\usepackage[
+    a4paper,
+    top=2.5cm,
+    bottom=2.5cm,
+    left=2.5cm,
+    right=2.5cm
+]{geometry}
+
+\usepackage[indonesian]{babel}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{siunitx}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{hyperref}
+\usepackage{microtype}
+
+\graphicspath{{figures/}}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=black,
+    urlcolor=blue
+}
+
+\sisetup{
+    output-decimal-marker={.},
+    per-mode=symbol
+}
+
+\setlength{\parindent}{1cm}
+\setlength{\parskip}{3pt}
+\setlength{\textfloatsep}{12pt}
+\setlength{\intextsep}{12pt}
+
+\captionsetup{
+    font=small,
+    labelfont=bf,
+    justification=centering
+}
+
+% =====================================================
+% 2. PERINTAH GAMBAR
+% =====================================================
+
+\newcommand{\grafik}[2]{
+\begin{figure}[H]
+    \centering
+    \includegraphics[
+        width=0.60\linewidth,
+        height=6cm,
+        keepaspectratio
+    ]{#1}
+    \caption{#2}
+\end{figure}
+}
+
+% =====================================================
+% 3. DOKUMEN
+% =====================================================
+
+\begin{document}
+
+% =====================================================
+% JUDUL DAN IDENTITAS PENULIS
+% =====================================================
+
+\begin{center}
+
+{\LARGE\bfseries
+Pemodelan Komprehensif dan Analisis Numerik
+Dinamika Rotor Kipas Angin: Perlambatan Rotasi,
+Getaran Akibat Ketidakseimbangan Massa, dan
+Simulasi Menggunakan Metode Runge-Kutta Orde Empat
+\par}
+
+\vspace{0.8cm}
+
+\begin{tabular}{cc}
+Ahmad Haidar Muiz (2042261102)
+&
+Devi Putra Setiawan (2042261107)
+\end{tabular}
+
+\vspace{0.5cm}
+
+{\small
+Departemen Teknologi Instrumentasi\\
+Fakultas Vokasi\\
+Institut Teknologi Sepuluh Nopember, Surabaya
+\par}
+
+\vspace{0.5cm}
+
+13 Desember 2026
+
+\end{center}
+
+\vspace{0.5cm}
+
+% =====================================================
+% ABSTRAK
+% =====================================================
+
+\begin{abstract}
+
+Penelitian ini membahas pemodelan dinamika rotasi dan
+karakteristik getaran rotor pada sistem kipas angin
+menggunakan metode numerik Runge-Kutta orde empat
+(RK4). Model dinamika rotasi dikembangkan dengan
+mempertimbangkan torsi hambatan viskos dan torsi
+aerodinamis kuadratik setelah sumber daya motor diputus.
+Sementara itu, karakteristik getaran lateral dianalisis
+menggunakan model Jeffcott dengan mempertimbangkan
+ketidakseimbangan massa sebagai sumber gaya eksitasi
+periodik. Kedua model diselesaikan secara numerik
+menggunakan Python. Verifikasi dilakukan melalui
+perbandingan solusi RK4 dengan solusi analitik pada
+model rotasi, pengujian konsistensi fisika, serta
+analisis konvergensi berdasarkan variasi ukuran langkah
+waktu. Eksperimen numerik juga dilakukan dengan
+mengubah koefisien redaman viskos dan hambatan
+aerodinamis. Hasil simulasi menunjukkan bahwa
+kecepatan sudut rotor menurun dari 1099.5574 rad/s
+menjadi 26.4573 rad/s pada akhir simulasi selama
+2 sekon. Peningkatan koefisien redaman viskos maupun
+hambatan aerodinamis menghasilkan penurunan kecepatan
+sudut akhir. Pada model getaran, diperoleh perpindahan
+maksimum sebesar 0.237993 mm pada arah X dan
+0.232828 mm pada arah Y. Integrasi instrumentasi
+dikembangkan menggunakan Arduino Uno, MPU6050,
+dan rotary encoder KY-040, sedangkan hasil komputasi
+divisualisasikan melalui dashboard Streamlit. Hasil
+penelitian menunjukkan bahwa metode RK4 dapat
+digunakan untuk menganalisis respons dinamika rotasi
+dan getaran rotor secara numerik. Validasi eksperimental
+langsung pada kipas fisik masih diperlukan.
+
+\end{abstract}
+
+\noindent
+\textbf{Kata kunci:}
+dinamika rotasi, getaran rotor, ketidakseimbangan massa,
+model Jeffcott, metode RK4, instrumentasi.
+
+% =====================================================
+% 1. PENDAHULUAN
+% =====================================================
+
+\section{Pendahuluan}
+
+Kipas angin merupakan sistem mekanis yang memanfaatkan
+energi listrik untuk menghasilkan gerakan rotasi pada
+motor dan impeller. Ketika sumber daya motor diputus,
+rotor tidak langsung berhenti berputar. Rotor mengalami
+perlambatan akibat adanya hambatan mekanis dan
+aerodinamis. Fenomena tersebut dapat dianalisis melalui
+persamaan dinamika rotasi dengan mempertimbangkan
+momen inersia dan torsi hambatan yang bekerja pada
+sistem.
+
+Selain dinamika rotasi, ketidakseimbangan massa pada
+rotor dapat menghasilkan gaya eksitasi periodik yang
+menyebabkan getaran lateral. Getaran tersebut
+berhubungan dengan kecepatan sudut, besar
+ketidakseimbangan massa, serta karakteristik kekakuan
+dan redaman sistem rotor. Penelitian mengenai
+karakteristik getaran dan kebisingan motor kipas
+menunjukkan pentingnya analisis respons dinamis pada
+sistem kipas berputar \cite{ogushi2014}.
+
+Pemodelan matematis diperlukan untuk memahami
+hubungan antara parameter sistem dengan respons
+dinamis yang dihasilkan. Pada penelitian ini, dinamika
+perlambatan rotasi dimodelkan menggunakan torsi
+hambatan viskos dan aerodinamis. Sementara itu,
+getaran lateral dianalisis menggunakan pendekatan
+Jeffcott rotor dengan ketidakseimbangan massa sebagai
+sumber eksitasi. Pendekatan pemodelan tersebut
+didukung oleh penelitian mengenai sistem kipas
+berpenggerak listrik dan karakteristik aerodinamis kipas
+\cite{chen2026,park2017}, serta penelitian mengenai
+identifikasi ketidakseimbangan pada sistem
+rotor-bearing \cite{quiroz2025}.
+
+Penyelesaian persamaan diferensial dilakukan
+menggunakan metode Runge-Kutta orde empat (RK4).
+Metode ini digunakan untuk memperoleh solusi numerik
+dari model dinamika rotasi dan getaran rotor. Hasil
+perhitungan selanjutnya dianalisis melalui verifikasi
+numerik, pengujian konsistensi fisika, dan variasi
+parameter.
+
+Tujuan penelitian ini adalah mengembangkan model
+matematis dinamika rotasi dan getaran rotor,
+menganalisis pengaruh parameter redaman terhadap
+respons rotasi, serta mengevaluasi ketelitian metode
+RK4 melalui perbandingan solusi analitik dan pengujian
+konvergensi. Penelitian juga mengembangkan integrasi
+instrumentasi berbasis Arduino dan visualisasi hasil
+komputasi menggunakan Python.
+
+% =====================================================
+% 2. MODEL FISIKA DAN FORMULASI MATEMATIS
+% =====================================================
+
+\section{Model Fisika dan Formulasi Matematis}
+
+\subsection{Model Dinamika Rotasi}
+
+Rotor dan impeller diasumsikan sebagai benda tegar
+yang berputar terhadap sumbu tetap. Ketika sumber
+daya motor diputus, torsi penggerak dianggap nol.
+Persamaan dasar dinamika rotasi dinyatakan sebagai:
+
+\begin{equation}
+\sum T=J\dot{\omega}
+\end{equation}
+
+Torsi hambatan yang bekerja pada rotor terdiri atas
+hambatan viskos dan hambatan aerodinamis kuadratik.
+Dengan demikian, torsi total dapat dituliskan sebagai:
+
+\begin{equation}
+T_r=-B\omega-k_L\omega^2
+\end{equation}
+
+Persamaan dinamika rotasi menjadi:
+
+\begin{equation}
+J\dot{\omega}=-B\omega-k_L\omega^2
+\end{equation}
+
+atau:
+
+\begin{equation}
+\dot{\omega}
+=
+-\frac{B}{J}\omega
+-\frac{k_L}{J}\omega^2
+\end{equation}
+
+Posisi sudut rotor diperoleh melalui hubungan:
+
+\begin{equation}
+\dot{\theta}=\omega
+\end{equation}
+
+Energi kinetik rotasi dinyatakan sebagai:
+
+\begin{equation}
+E_k=\frac{1}{2}J\omega^2
+\end{equation}
+
+Turunan energi terhadap waktu adalah:
+
+\begin{equation}
+\dot{E}_k=-B\omega^2-k_L\omega^3
+\end{equation}
+
+Untuk $\omega>0$, nilai $\dot{E}_k$ bernilai negatif.
+Hal tersebut menunjukkan bahwa energi kinetik rotor
+berkurang selama proses perlambatan.
+
+\subsection{Parameter Model Dinamika Rotasi}
+
+Parameter acuan model dinamika rotasi ditunjukkan
+pada Tabel \ref{tab:rotasi}.
+
+\begin{table}[H]
+\centering
+\caption{Parameter model dinamika rotasi}
+\label{tab:rotasi}
+\begin{tabular}{lll}
+\toprule
+Parameter & Nilai & Satuan\\
+\midrule
+Momen inersia ($J$) &
+$1.2\times10^{-4}$ & kg m$^2$\\
+Redaman viskos ($B$) &
+$1.0\times10^{-4}$ & N m s/rad\\
+Koefisien aerodinamis ($k_L$) &
+$7.68\times10^{-7}$ & N m s$^2$/rad$^2$\\
+Kecepatan awal & 10500 & RPM\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Kecepatan sudut awal dikonversikan dari RPM menjadi
+radian per sekon menggunakan:
+
+\begin{equation}
+\omega_0=\frac{2\pi n_0}{60}
+\end{equation}
+
+Untuk kecepatan awal 10500 RPM diperoleh:
+
+\begin{equation}
+\omega_0=1099.5574\ \text{rad/s}
+\end{equation}
+
+Parameter tersebut merupakan nilai acuan dari
+penelitian Chen et al. \cite{chen2026}, bukan hasil
+pengukuran langsung pada kipas angin fisik.
+
+\subsection{Model Getaran Rotor Jeffcott}
+
+Getaran rotor dimodelkan menggunakan pendekatan
+Jeffcott rotor dengan dua derajat kebebasan lateral,
+yaitu arah X dan Y. Ketidakseimbangan massa rotor
+menghasilkan gaya eksitasi yang berubah terhadap
+posisi sudut dan kecepatan rotasi.
+
+Persamaan gerak pada arah X adalah:
+
+\begin{equation}
+M\ddot{x}+C\dot{x}+Kx
+=
+U\left[
+\dot{\omega}\sin(\theta+\alpha)
++\omega^2\cos(\theta+\alpha)
+\right]
+\end{equation}
+
+Persamaan gerak pada arah Y adalah:
+
+\begin{equation}
+M\ddot{y}+C\dot{y}+Ky
+=
+U\left[
+\omega^2\sin(\theta+\alpha)
+-\dot{\omega}\cos(\theta+\alpha)
+\right]
+\end{equation}
+
+Keterangan parameter:
+
+\begin{itemize}
+    \item $M$ adalah massa efektif rotor (kg).
+    \item $C$ adalah koefisien redaman (N s/m).
+    \item $K$ adalah kekakuan sistem (N/m).
+    \item $U$ adalah parameter ketidakseimbangan massa (kg m).
+    \item $\alpha$ adalah sudut fase ketidakseimbangan (rad).
+    \item $\omega$ adalah kecepatan sudut rotor (rad/s).
+    \item $\theta$ adalah posisi sudut rotor (rad).
+\end{itemize}
+
+Model getaran menggunakan kondisi kecepatan sudut
+konstan sebesar $40\pi$ rad/s. Dengan demikian,
+$\dot{\omega}=0$ dan posisi sudut dinyatakan sebagai:
+
+\begin{equation}
+\theta(t)=\omega t
+\end{equation}
+
+Kondisi tersebut digunakan untuk menganalisis
+respons getaran pada kecepatan putar konstan.
+
+\subsection{Parameter Model Getaran}
+
+Parameter model getaran rotor mengacu pada penelitian
+Quiroz-Bautista et al. \cite{quiroz2025}. Nilai
+parameter yang digunakan ditunjukkan pada
+Tabel \ref{tab:getaran}.
+
+\begin{table}[H]
+\centering
+\caption{Parameter model getaran rotor}
+\label{tab:getaran}
+\begin{tabular}{lll}
+\toprule
+Parameter & Nilai & Satuan\\
+\midrule
+Massa efektif ($M$) & 1.8581 & kg\\
+Redaman ($C$) & 22.0293 & N s/m\\
+Kekakuan ($K$) & 38804.7144 & N/m\\
+Ketidakseimbangan ($U$) &
+$1.0752\times10^{-4}$ & kg m\\
+Sudut fase ($\alpha$) & $\pi/6$ & rad\\
+Kecepatan sudut ($\omega$) & $40\pi$ & rad/s\\
+Waktu simulasi & 1.5 & s\\
+Langkah waktu & 0.0005 & s\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Kecepatan sudut sebesar $40\pi$ rad/s setara dengan
+1200 RPM. Nilai ini merupakan kondisi kecepatan
+konstan untuk model getaran dan tidak disamakan
+dengan kecepatan awal 10500 RPM pada model
+perlambatan rotasi.
+
+% =====================================================
+% 3. METODE NUMERIK DAN IMPLEMENTASI KOMPUTASI
+% =====================================================
+
+\section{Metode Numerik dan Implementasi Komputasi}
+
+\subsection{Metode Runge-Kutta Orde Empat}
+
+Metode Runge-Kutta orde empat digunakan untuk
+menyelesaikan persamaan diferensial biasa secara
+numerik. Untuk persamaan umum:
+
+\begin{equation}
+\frac{dy}{dt}=f(t,y)
+\end{equation}
+
+Empat tahapan perhitungan RK4 dinyatakan sebagai:
+
+\begin{align}
+k_1 &= f(t_n,y_n)\\
+k_2 &=
+f\left(t_n+\frac{h}{2},
+y_n+\frac{h}{2}k_1\right)\\
+k_3 &=
+f\left(t_n+\frac{h}{2},
+y_n+\frac{h}{2}k_2\right)\\
+k_4 &= f(t_n+h,y_n+hk_3)
+\end{align}
+
+Nilai solusi pada langkah berikutnya dihitung
+menggunakan:
+
+\begin{equation}
+y_{n+1}
+=
+y_n+\frac{h}{6}
+(k_1+2k_2+2k_3+k_4)
+\end{equation}
+
+dengan $h$ merupakan ukuran langkah waktu.
+
+\subsection{Penerapan RK4 pada Model Rotasi}
+
+Variabel keadaan model rotasi didefinisikan sebagai:
+
+\begin{equation}
+\mathbf{z}
+=
+\begin{bmatrix}
+\omega\\
+\theta
+\end{bmatrix}
+\end{equation}
+
+Sistem persamaan diferensialnya adalah:
+
+\begin{equation}
+\frac{d\mathbf{z}}{dt}
+=
+\begin{bmatrix}
+-\dfrac{B}{J}\omega
+-\dfrac{k_L}{J}\omega^2\\[6pt]
+\omega
+\end{bmatrix}
+\end{equation}
+
+Sistem tersebut diselesaikan menggunakan RK4
+dengan kondisi awal kecepatan sudut sebesar
+1099.5574 rad/s.
+
+\subsection{Penerapan RK4 pada Model Getaran}
+
+Variabel keadaan model getaran didefinisikan sebagai:
+
+\begin{equation}
+\mathbf{q}
+=
+\begin{bmatrix}
+x & \dot{x} & y & \dot{y}
+\end{bmatrix}^{T}
+\end{equation}
+
+Persamaan gerak orde dua diubah menjadi sistem
+persamaan orde satu:
+
+\begin{align}
+\dot{x} &= v_x\\
+\dot{v}_x &= \frac{F_x-Cv_x-Kx}{M}\\
+\dot{y} &= v_y\\
+\dot{v}_y &= \frac{F_y-Cv_y-Ky}{M}
+\end{align}
+
+dengan $F_x$ dan $F_y$ merupakan gaya eksitasi akibat
+ketidakseimbangan massa rotor.
+
+\subsection{Implementasi Program Python}
+
+Simulasi dikembangkan menggunakan bahasa
+pemrograman Python dengan pustaka NumPy, Pandas,
+dan Matplotlib. Metode RK4 diterapkan secara
+terpisah pada model dinamika rotasi dan model
+getaran rotor.
+
+Hasil perhitungan disimpan dalam format CSV untuk
+memudahkan pengolahan dan analisis data. Selanjutnya,
+hasil simulasi ditampilkan melalui dashboard
+berbasis Streamlit.
+
+MATLAB digunakan sebagai platform komputasi kedua
+untuk menghitung ulang model secara independen.
+GNUplot digunakan untuk menghasilkan grafik akhir
+berdasarkan data simulasi dan validasi.
+
+% =====================================================
+% 4. HASIL DAN PEMBAHASAN
+% =====================================================
+
+\section{Hasil dan Pembahasan}
+
+\subsection{Hasil Simulasi Dinamika Rotasi}
+
+Hasil simulasi menunjukkan bahwa kecepatan sudut
+rotor mengalami penurunan setelah sumber daya motor
+diputus. Penurunan tersebut terjadi akibat torsi
+hambatan viskos dan aerodinamis yang bekerja pada
+rotor.
+
+\grafik
+{FIGURE_1_rotational_dynamics.png}
+{Perubahan kecepatan sudut rotor terhadap waktu dan perbandingan hasil RK4 dengan solusi analitik.}
+
+Berdasarkan hasil komputasi, kecepatan sudut awal
+sebesar 1099.5574 rad/s menurun menjadi
+26.4573 rad/s pada akhir simulasi selama 2 sekon.
+Hasil tersebut menunjukkan bahwa kedua komponen
+hambatan berkontribusi terhadap perlambatan rotor.
+
+\subsection{Hasil Simulasi Getaran Rotor}
+
+Respons getaran dianalisis melalui perpindahan
+rotor pada arah X dan Y. Ketidakseimbangan massa
+menghasilkan gaya eksitasi periodik sehingga rotor
+mengalami osilasi lateral.
+
+\grafik
+{FIGURE_2_rotor_vibration.png}
+{Respons perpindahan getaran rotor pada arah X dan Y.}
+
+Hasil simulasi menunjukkan perpindahan maksimum
+pada arah X sebesar 0.237993065 mm dan pada arah Y
+sebesar 0.232828117 mm. Kedua respons tersebut
+menunjukkan adanya gerakan lateral pada rotor akibat
+gaya eksitasi ketidakseimbangan massa.
+
+\subsection{Analisis Orbit Rotor}
+
+Orbit rotor menggambarkan lintasan perpindahan
+lateral pada bidang X-Y. Analisis orbit digunakan
+untuk melihat karakteristik gerakan rotor akibat
+gaya eksitasi periodik.
+
+\grafik
+{FIGURE_3_rotor_orbit.png}
+{Lintasan orbit rotor pada bidang X-Y.}
+
+Lintasan orbit memperlihatkan perubahan posisi
+lateral rotor terhadap waktu. Bentuk lintasan
+dipengaruhi oleh respons dinamis arah X dan Y,
+parameter redaman, kekakuan, serta eksitasi akibat
+ketidakseimbangan massa.
+
+\subsection{Pengaruh Variasi Redaman Viskos}
+
+Variasi redaman viskos dilakukan untuk mengetahui
+pengaruh koefisien redaman terhadap proses
+perlambatan rotor. Parameter yang diuji adalah:
+
+\begin{equation}
+B=
+\left\{
+0.5\times10^{-4},
+1.0\times10^{-4},
+1.5\times10^{-4}
+\right\}
+\end{equation}
+
+Hasil simulasi pada waktu 2 sekon ditunjukkan
+pada Tabel \ref{tab:variasi_b}.
+
+\begin{table}[H]
+\centering
+\caption{Hasil variasi koefisien redaman viskos}
+\label{tab:variasi_b}
+\begin{tabular}{cc}
+\toprule
+$B$ (N m s/rad) & $\omega(2)$ (rad/s)\\
+\midrule
+$0.5\times10^{-4}$ & 45.299\\
+$1.0\times10^{-4}$ & 26.457\\
+$1.5\times10^{-4}$ & 14.634\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Hasil tersebut menunjukkan bahwa peningkatan
+koefisien redaman viskos menghasilkan penurunan
+kecepatan sudut akhir. Pada parameter yang diuji,
+nilai redaman terbesar menghasilkan perlambatan
+rotor yang lebih cepat.
+
+\subsection{Pengaruh Variasi Hambatan Aerodinamis}
+
+Variasi koefisien hambatan aerodinamis dilakukan
+untuk mengetahui pengaruh hambatan kuadratik
+terhadap perlambatan rotor. Nilai parameter yang
+digunakan adalah:
+
+\begin{equation}
+k_L=
+\left\{
+3.84\times10^{-7},
+7.68\times10^{-7},
+11.52\times10^{-7}
+\right\}
+\end{equation}
+
+Hasil simulasi pada waktu 2 sekon ditunjukkan
+pada Tabel \ref{tab:variasi_kl}.
+
+\begin{table}[H]
+\centering
+\caption{Hasil variasi koefisien hambatan aerodinamis}
+\label{tab:variasi_kl}
+\begin{tabular}{cc}
+\toprule
+$k_L$ (N m s$^2$/rad$^2$) &
+$\omega(2)$ (rad/s)\\
+\midrule
+$3.84\times10^{-7}$ & 46.935\\
+$7.68\times10^{-7}$ & 26.457\\
+$11.52\times10^{-7}$ & 18.420\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Peningkatan koefisien hambatan aerodinamis
+menghasilkan penurunan kecepatan sudut akhir.
+Hal tersebut sesuai dengan persamaan dinamika
+rotasi karena torsi hambatan aerodinamis meningkat
+seiring dengan kuadrat kecepatan sudut.
+
+Grafik sensitivitas pada Gambar 4 menyajikan
+pengaruh variasi kedua parameter, yaitu redaman
+viskos dan hambatan aerodinamis.
+
+\grafik
+{FIGURE_4_parameter_sensitivity.png}
+{Pengaruh variasi koefisien redaman viskos dan hambatan aerodinamis terhadap respons rotasi.}
+
+% =====================================================
+% 5. VERIFIKASI NUMERIK DAN ANALISIS KONVERGENSI
+% =====================================================
+
+\section{Verifikasi Numerik dan Analisis Konvergensi}
+
+\subsection{Perbandingan Solusi RK4 dan Analitik}
+
+Model rotasi memiliki solusi analitik yang dapat
+digunakan sebagai pembanding hasil integrasi RK4.
+Persamaan rotasi dapat ditulis sebagai:
+
+\begin{equation}
+\dot{\omega}=-a\omega-c\omega^2
+\end{equation}
+
+dengan:
+
+\begin{equation}
+a=\frac{B}{J},
+\qquad
+c=\frac{k_L}{J}
+\end{equation}
+
+Solusi analitik kecepatan sudutnya adalah:
+
+\begin{equation}
+\omega(t)=
+\frac{\omega_0e^{-at}}
+{1+\dfrac{c\omega_0}{a}(1-e^{-at})}
+\end{equation}
+
+Perbandingan hasil RK4 dan solusi analitik
+menghasilkan galat maksimum sebesar:
+
+\begin{equation}
+E_{\max}=1.0236\times10^{-9}\ \text{rad/s}
+\end{equation}
+
+Nilai tersebut menunjukkan bahwa hasil integrasi
+RK4 memiliki kesesuaian numerik yang sangat tinggi
+terhadap solusi analitik pada model rotasi.
+
+\subsection{Pengujian Konsistensi Fisika}
+
+Pengujian konsistensi fisika dilakukan dengan
+memeriksa beberapa kondisi berikut:
+
+\begin{enumerate}
+    \item Kecepatan sudut mengalami penurunan selama
+    proses simulasi.
+    \item Energi kinetik rotasi mengalami penurunan
+    selama proses simulasi.
+    \item Kecepatan sudut tetap positif pada interval
+    simulasi.
+    \item Frekuensi alami model getaran sesuai dengan
+    parameter massa dan kekakuan.
+\end{enumerate}
+
+Frekuensi alami tak teredam model getaran dihitung
+menggunakan:
+
+\begin{equation}
+\omega_n=\sqrt{\frac{K}{M}}
+\end{equation}
+
+Hasil pemeriksaan pada program menunjukkan bahwa
+kondisi yang ditetapkan tersebut terpenuhi.
+
+\subsection{Analisis Konvergensi RK4}
+
+Konvergensi diuji menggunakan beberapa ukuran
+langkah waktu. Hasil pengujian model rotasi
+ditunjukkan pada Tabel \ref{tab:konvergensi}.
+
+\begin{table}[H]
+\centering
+\caption{Hasil pengujian konvergensi model rotasi}
+\label{tab:konvergensi}
+\begin{tabular}{ccc}
+\toprule
+$\Delta t$ (s) &
+$\omega_{\text{akhir}}$ (rad/s) &
+Galat maksimum (rad/s)\\
+\midrule
+0.00100 & 26.457270662 & $1.6372\times10^{-8}$\\
+0.00050 & 26.457270661 & $1.0236\times10^{-9}$\\
+0.00025 & 26.457270661 & $6.3324\times10^{-11}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Penurunan ukuran langkah waktu menghasilkan
+penurunan galat numerik. Hasil tersebut menunjukkan
+perilaku konvergensi yang sesuai dengan karakteristik
+metode RK4.
+
+\subsection{Validasi Silang Python dan MATLAB}
+
+Validasi silang dilakukan dengan membandingkan
+hasil perhitungan Python dan MATLAB. Kedua program
+mengimplementasikan metode RK4 secara independen
+menggunakan persamaan, parameter, kondisi awal,
+dan langkah waktu yang sama.
+
+Pada model perlambatan rotasi, diperoleh hasil
+validasi sebagai berikut:
+
+\begin{table}[H]
+\centering
+\caption{Hasil validasi model rotasi Python dan MATLAB}
+\label{tab:validasi_rotasi}
+\begin{tabular}{lc}
+\toprule
+Parameter validasi & Nilai\\
+\midrule
+Jumlah titik data & 4001\\
+Durasi simulasi & 2.0000 s\\
+RMSE kecepatan sudut &
+$1.1670\times10^{-13}$ rad/s\\
+Galat maksimum kecepatan sudut &
+$3.4106\times10^{-13}$ rad/s\\
+RMSE posisi sudut &
+$3.3379\times10^{-13}$ rad\\
+Galat maksimum posisi sudut &
+$7.9581\times10^{-13}$ rad\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Pada model getaran rotor, diperoleh hasil validasi
+sebagai berikut:
+
+\begin{table}[H]
+\centering
+\caption{Hasil validasi model getaran Python dan MATLAB}
+\label{tab:validasi_getaran}
+\begin{tabular}{lc}
+\toprule
+Parameter validasi & Nilai\\
+\midrule
+RMSE perpindahan X &
+$8.4500\times10^{-19}$ m\\
+Galat maksimum perpindahan X &
+$3.7693\times10^{-18}$ m\\
+RMSE perpindahan Y &
+$8.4672\times10^{-19}$ m\\
+Galat maksimum perpindahan Y &
+$3.5592\times10^{-18}$ m\\
+RMSE kecepatan X &
+$1.0859\times10^{-16}$ m/s\\
+RMSE kecepatan Y &
+$1.0995\times10^{-16}$ m/s\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Hasil perbandingan grafik ditunjukkan pada
+Gambar 5.
+
+\grafik
+{FIGURE_5_cross_platform_validation.png}
+{Perbandingan hasil simulasi Python dan MATLAB pada model rotasi dan getaran.}
+
+Nilai kesalahan yang sangat kecil menunjukkan
+bahwa implementasi numerik Python dan MATLAB
+menghasilkan keluaran yang hampir identik.
+
+\subsection{Analisis Kesalahan Numerik}
+
+Kesalahan numerik divisualisasikan untuk mengetahui
+perbedaan hasil perhitungan antara kedua platform.
+Hasil tersebut ditunjukkan pada Gambar 6.
+
+\grafik
+{FIGURE_6_validation_errors.png}
+{Kesalahan numerik hasil validasi Python dan MATLAB.}
+
+Pada model rotasi, perbedaan numerik berada pada
+orde $10^{-13}$ rad/s untuk kecepatan sudut.
+Sementara itu, perbedaan perpindahan pada model
+getaran berada pada orde $10^{-18}$ m.
+
+Nilai tersebut menunjukkan konsistensi komputasi
+antara kedua platform. Namun, validasi silang ini
+hanya menunjukkan konsistensi implementasi numerik
+dan tidak dapat digunakan sebagai bukti validasi
+eksperimental terhadap sistem fisik.
+
+\subsection{Batas Validasi Model}
+
+Verifikasi numerik menunjukkan bahwa implementasi
+RK4 menghasilkan solusi yang konsisten terhadap
+solusi analitik pada model rotasi. Perbandingan
+Python dan MATLAB juga menunjukkan kesesuaian
+hasil komputasi yang sangat tinggi.
+
+Namun, hasil tersebut tidak secara langsung
+membuktikan bahwa model telah merepresentasikan
+kondisi kipas angin fisik secara sempurna.
+
+Parameter dinamika rotasi dan getaran berasal dari
+dua penelitian yang berbeda. Model rotasi menggunakan
+parameter acuan dari penelitian Chen et al.,
+sedangkan model getaran menggunakan parameter
+sistem rotor-bearing dari penelitian
+Quiroz-Bautista et al. Oleh karena itu, kedua
+model digunakan sebagai subsistem pemodelan dan
+bukan sebagai satu sistem eksperimen kipas yang
+telah tervalidasi.
+
+Validasi eksperimental langsung menggunakan kipas
+angin fisik, sensor kecepatan, dan sensor getaran
+masih diperlukan untuk mengevaluasi kesesuaian
+model dengan kondisi nyata.
+
+% =====================================================
+% 6. INTEGRASI INSTRUMENTASI DAN VISUALISASI
+% =====================================================
+
+\section{Integrasi Instrumentasi dan Visualisasi}
+
+\subsection{Pemilihan Sensor}
+
+Sistem instrumentasi menggunakan Arduino Uno,
+MPU6050, dan rotary encoder KY-040. MPU6050
+merupakan sensor inersia yang mengintegrasikan
+akselerometer dan giroskop tiga sumbu. Pada penelitian
+ini, akselerometer digunakan untuk memperoleh data
+percepatan pada sumbu X, Y, dan Z.
+
+Rotary encoder KY-040 digunakan untuk membaca
+pulsa putaran. Jumlah pulsa yang terbaca selanjutnya
+diolah untuk memperoleh estimasi kecepatan rotasi
+dalam satuan RPM.
+
+\subsection{Perhitungan Kecepatan Putaran}
+
+Kecepatan putaran dihitung berdasarkan jumlah
+pulsa encoder dalam interval waktu tertentu
+menggunakan persamaan:
+
+\begin{equation}
+RPM=\frac{N}{PPR\times\Delta t}\times60
+\end{equation}
+
+dengan $N$ merupakan jumlah pulsa yang terbaca,
+$PPR$ merupakan jumlah pulsa per putaran, dan
+$\Delta t$ merupakan interval pengukuran dalam
+sekon.
+
+Berdasarkan pengujian lima putaran penuh, diperoleh
+jumlah pulsa sebanyak 105. Dengan demikian,
+nilai PPR dihitung sebagai:
+
+\begin{equation}
+PPR=\frac{105}{5}=21
+\end{equation}
+
+Nilai 21 pulsa per putaran digunakan pada
+konfigurasi dan metode pembacaan encoder yang diuji.
+
+\subsection{Alur Akuisisi dan Pengolahan Data}
+
+Arduino Uno digunakan sebagai pusat pembacaan
+sensor dan pengolahan data. MPU6050 dihubungkan
+melalui komunikasi I2C, sedangkan KY-040
+dihubungkan melalui pin digital untuk membaca
+pulsa putaran.
+
+Data yang dihasilkan meliputi waktu pengukuran,
+RPM encoder, percepatan MPU6050, perpindahan model,
+dan percepatan model. Selanjutnya, data disimpan
+dalam format CSV untuk memudahkan pengolahan
+dan analisis.
+
+Hasil komputasi Python divisualisasikan melalui
+dashboard Streamlit. Dashboard tersebut menampilkan
+dinamika rotasi, respons getaran, variasi parameter,
+dan hasil konvergensi RK4.
+
+\subsection{Resolusi, Potensi Bias, dan Keterbatasan}
+
+Pembacaan MPU6050 dapat dipengaruhi oleh offset,
+noise, sensitivitas sensor, dan orientasi pemasangan.
+Pada KY-040, ketelitian perhitungan RPM dipengaruhi
+oleh jumlah pulsa per putaran, interval pengukuran,
+serta kemungkinan pulsa terlewat atau terbaca
+lebih dari satu kali.
+
+Pengujian instrumentasi dilakukan menggunakan
+lingkungan simulasi Wokwi. Oleh karena itu,
+pembacaan sensor virtual tidak dapat langsung
+dianggap sebagai hasil pengukuran fisik pada
+kipas angin.
+
+Selain itu, perpindahan dan percepatan getaran
+yang dihasilkan model merupakan hasil perhitungan
+numerik RK4, bukan hasil pengukuran langsung
+MPU6050. Dashboard Streamlit berfungsi sebagai
+media visualisasi dan analisis, bukan sebagai
+sistem pemantauan sensor langsung secara real-time.
+
+% =====================================================
+% 7. KESIMPULAN
+% =====================================================
+
+\section{Kesimpulan}
+
+Berdasarkan pemodelan dan simulasi yang telah
+dilakukan, dapat disimpulkan bahwa model dinamika
+rotasi dengan hambatan viskos dan aerodinamis mampu
+menggambarkan penurunan kecepatan sudut rotor
+setelah sumber daya motor diputus. Kecepatan sudut
+menurun dari 1099.5574 rad/s menjadi 26.4573 rad/s
+selama 2 sekon. Peningkatan koefisien redaman viskos
+maupun hambatan aerodinamis menghasilkan penurunan
+kecepatan sudut akhir pada rentang parameter yang
+diuji.
+
+Model Jeffcott menunjukkan adanya respons getaran
+lateral akibat ketidakseimbangan massa rotor. Hasil
+simulasi menghasilkan perpindahan maksimum sebesar
+0.237993065 mm pada arah X dan 0.232828117 mm
+pada arah Y.
+
+Metode RK4 menghasilkan solusi numerik yang
+konsisten terhadap solusi analitik pada model
+rotasi. Pengujian dengan variasi ukuran langkah
+waktu juga menunjukkan penurunan galat numerik
+seiring dengan semakin kecilnya ukuran langkah.
+Validasi silang Python dan MATLAB menunjukkan
+kesesuaian hasil komputasi pada kedua model.
+
+Integrasi Arduino Uno, MPU6050, KY-040, Python,
+dan Streamlit menunjukkan penerapan konsep
+instrumentasi dan komputasi dalam analisis dinamika
+rotor. Meskipun demikian, pengujian eksperimental
+langsung pada kipas angin fisik masih diperlukan
+untuk memvalidasi hasil model terhadap kondisi nyata.
+
+% =====================================================
+% DAFTAR PUSTAKA
+% =====================================================
+
+\begin{thebibliography}{99}
+
+\bibitem{chen2026}
+Chen et al.,
+``Cascaded MRAC-Feedforward Composite Control Strategy
+for Negative Pressure Stabilization of an Electric-Driven
+Seeding Fan,''
+\textit{Agriculture},
+vol. 16, no. 21, Art. no. 2302, 2026.
+doi: 10.3390/agriculture16212302.
+
+\bibitem{ogushi2014}
+Ogushi et al.,
+``Experimental Study on Vibration and Noise Characteristics
+of Small Fan Motors,''
+\textit{Transactions of the JSME},
+vol. 80, no. 820, Art. no. DR0383, 2014.
+doi: 10.1299/transjsme.2014dr0383.
+
+\bibitem{park2017}
+Park et al.,
+``Comparative Performance Analysis of an Electric Motor
+Cooling Fan with Various Inlet Vent and Blade Shapes,''
+\textit{International Journal of Fluid Machinery and Systems},
+vol. 10, no. 4, pp. 394--403, 2017.
+doi: 10.5293/IJFMS.2017.10.4.394.
+
+\bibitem{quiroz2025}
+Quiroz-Bautista et al.,
+``Experimental Implementation of Algebraic Identifier
+for Unbalance Parameters in a Rotor-Bearing System,''
+\textit{Frontiers in Mechanical Engineering},
+vol. 11, 2025.
+doi: 10.3389/fmech.2025.1553759.
+
+\end{thebibliography}
+
+\end{document}
+'''''''''
