@@ -8,7 +8,8 @@
 - Ahmad Haidar Muiz (2042261102)
 - Devi Putra Setiawan (2042261107)
 
-**Program Studi:** Teknologi Rekayasa Instrumentasi  
+**Program Studi:** Teknologi Rekayasa Instrumentasi
+**Departemen:** Teknik Instrumentasi
 **Fakultas:** Vokasi  
 **Institusi:** Institut Teknologi Sepuluh Nopember
 
